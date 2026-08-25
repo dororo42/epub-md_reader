@@ -1,0 +1,856 @@
+<![CDATA[<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>📚 Epub+MD 阅读器</title>
+        <style>
+/* ===========================================================
+   Epub+MD Reader · 统一视觉方案
+   三个页面共享的设计令牌与组件样式。
+   各页面内联 <style> 仅保留页面专属布局。
+   =========================================================== */
+:root {
+    --bg: #f5f7fb;
+    --bg-dark: #0f172a;
+    --bg-eye: #f5f0e8;
+    --surface: #ffffff;
+    --surface-dark: #1e293b;
+    --text: #1e293b;
+    --text-dark: #e2e8f0;
+    --text-eye: #3d3d3d;
+    --text-secondary: #5b6e8c;
+    --text-secondary-dark: #94a3b8;
+    --text-secondary-eye: #5a5048;
+    --text-muted: #6b7280;
+    --text-muted-dark: #64748b;
+    --text-muted-eye: #7a7068;
+    --accent: #3b82f6;
+    --accent-dark: #2563eb;
+    --accent-grad: linear-gradient(135deg, #2c3e66, #4f6f8f);
+    --accent-light: rgba(59, 130, 246, 0.12);
+    --accent-light-2: #eef2ff;
+    --accent-light-2-hover: #e0e7ff;
+    --danger: #b91c1c;
+    --danger-border: #fecaca;
+    --danger-bg: #fee2e2;
+    --border: rgba(0, 0, 0, 0.08);
+    --border-dark: rgba(255, 255, 255, 0.08);
+    --border-eye: rgba(0, 0, 0, 0.08);
+    --header-bg: rgba(255, 255, 255, 0.88);
+    --header-bg-dark: rgba(15, 23, 42, 0.92);
+    --header-bg-eye: rgba(245, 240, 232, 0.92);
+    --blur: 16px;
+    --radius-card: 20px;
+    --radius-btn: 12px;
+    --radius-input: 12px;
+    --radius-modal: 24px;
+    --radius-sm: 8px;
+    --radius-sidebar-item: 10px;
+    --font: system-ui, -apple-system, 'Segoe UI', 'Inter', sans-serif;
+    --font-read: system-ui, -apple-system, 'Segoe UI', Georgia, 'Times New Roman', serif;
+    --shadow-card: 0 8px 20px rgba(0, 0, 0, 0.02), 0 2px 6px rgba(0, 0, 0, 0.05);
+    --shadow-hover: 0 20px 30px -12px rgba(0, 0, 0, 0.12);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+    font-family: var(--font-read);
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.2s, color 0.2s;
+}
+
+/* ===== 主题模式：夜间 / 护眼（统一使用 .dark / .eye） ===== */
+body.dark {
+    --bg: var(--bg-dark);
+    --text: var(--text-dark);
+    --text-secondary: var(--text-secondary-dark);
+    --text-muted: var(--text-muted-dark);
+    --surface: var(--surface-dark);
+    --border: var(--border-dark);
+    --header-bg: var(--header-bg-dark);
+    background: var(--bg);
+    color: var(--text);
+}
+body.eye {
+    --bg: var(--bg-eye);
+    --text: var(--text-eye);
+    --text-secondary: var(--text-secondary-eye);
+    --text-muted: var(--text-muted-eye);
+    --border: var(--border-eye);
+    --header-bg: var(--header-bg-eye);
+    background: var(--bg);
+    color: var(--text);
+}
+body.dark a { color: #93c5fd; }
+body.eye a { color: var(--accent-dark); }
+
+/* ===== Toast 提示 ===== */
+.toast {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: rgba(0, 0, 0, 0.85);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 100px;
+    font-size: 14px;
+    z-index: 3000;
+    transition: transform 0.3s, opacity 0.2s;
+    opacity: 0;
+    pointer-events: none;
+    font-family: var(--font);
+    white-space: nowrap;
+    max-width: 90vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+/* ===== 统一按钮 ===== */
+.btn, .bar-btn, .manage-btn {
+    font-family: var(--font);
+    font-weight: 500;
+    font-size: 0.85rem;
+    color: #fff;
+    background: var(--text);
+    border: none;
+    border-radius: var(--radius-btn);
+    padding: 7px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s, transform 0.1s, opacity 0.15s;
+}
+.btn:hover, .bar-btn:hover, .manage-btn:hover { opacity: 0.92; }
+.btn:active, .bar-btn:active, .manage-btn:active { transform: scale(0.96); }
+body.dark .btn, body.dark .bar-btn, body.dark .manage-btn { background: var(--surface-dark); }
+body.eye .btn, body.eye .bar-btn, body.eye .manage-btn { background: #475569; }
+
+.manage-btn { background: var(--accent-light-2); color: #2c3e66; }
+.manage-btn:hover { background: var(--accent-light-2-hover); opacity: 1; }
+
+.btn-export { background: var(--accent-dark); }
+body.dark .btn-export { background: var(--accent); }
+body.eye .btn-export { background: #6b8c5c; }
+
+/* ===== 顶部/状态栏容器（共享视觉，不设置定位） ===== */
+.top-bar {
+    background: var(--header-bg);
+    backdrop-filter: blur(var(--blur));
+    -webkit-backdrop-filter: blur(var(--blur));
+    border-bottom: 1px solid var(--border);
+    padding: 10px 20px;
+    padding-top: calc(10px + env(safe-area-inset-top, 0px));
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-family: var(--font);
+    transition: background 0.2s;
+    z-index: 100;
+}
+body.dark .top-bar { background: var(--header-bg-dark); border-bottom-color: var(--border-dark); }
+body.eye .top-bar { background: var(--header-bg-eye); border-bottom-color: var(--border-eye); }
+
+.back-link {
+    background: var(--text);
+    border: none;
+    border-radius: var(--radius-btn);
+    padding: 6px 16px;
+    color: #fff;
+    font-weight: 500;
+    font-size: 0.85rem;
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+    font-family: var(--font);
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+}
+.back-link:active { transform: scale(0.96); }
+.back-link:hover { opacity: 0.9; }
+body.dark .back-link { background: #334155; }
+body.eye .back-link { background: #475569; }
+
+.bar-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+/* 设置组 */
+.settings-group {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    background: rgba(0, 0, 0, 0.04);
+    border-radius: var(--radius-btn);
+    padding: 2px 6px;
+    flex-wrap: wrap;
+}
+body.dark .settings-group { background: rgba(255, 255, 255, 0.06); }
+body.eye .settings-group { background: rgba(0, 0, 0, 0.05); }
+.settings-group .btn {
+    background: transparent;
+    color: inherit;
+    padding: 4px 10px;
+    font-size: 0.8rem;
+    border: none;
+}
+.settings-group .btn:hover { background: rgba(0, 0, 0, 0.06); opacity: 1; }
+body.dark .settings-group .btn:hover { background: rgba(255, 255, 255, 0.1); }
+body.eye .settings-group .btn:hover { background: rgba(0, 0, 0, 0.08); }
+.settings-group .btn-icon { font-size: 1rem; padding: 4px 8px; }
+.settings-group .separator { width: 1px; height: 20px; background: rgba(0, 0, 0, 0.1); }
+body.dark .settings-group .separator { background: rgba(255, 255, 255, 0.1); }
+body.eye .settings-group .separator { background: rgba(0, 0, 0, 0.12); }
+
+/* 宽度滑块 */
+.width-slider-wrapper { display: flex; align-items: center; gap: 6px; padding: 2px 8px; }
+.width-slider-wrapper label { font-size: 0.7rem; opacity: 0.7; }
+.width-slider-wrapper input[type="range"] {
+    width: 80px; height: 3px; -webkit-appearance: none; appearance: none;
+    background: #cbd5e1; border-radius: 2px; outline: none; cursor: pointer;
+}
+.width-slider-wrapper input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none; width: 12px; height: 12px;
+    border-radius: 50%; background: var(--accent); cursor: pointer;
+}
+body.dark .width-slider-wrapper input[type="range"] { background: #475569; }
+body.dark .width-slider-wrapper input[type="range"]::-webkit-slider-thumb { background: #93c5fd; }
+body.eye .width-slider-wrapper input[type="range"] { background: #b0a898; }
+body.eye .width-slider-wrapper input[type="range"]::-webkit-slider-thumb { background: #6b8c5c; }
+.width-value { font-size: 0.7rem; min-width: 36px; text-align: center; opacity: 0.7; }
+
+/* 状态文本 */
+#status-text {
+    margin-left: auto;
+    font-size: 0.75rem;
+    opacity: 0.8;
+    background: rgba(0, 0, 0, 0.06);
+    padding: 4px 12px;
+    border-radius: var(--radius-btn);
+    white-space: nowrap;
+}
+body.dark #status-text { background: rgba(255, 255, 255, 0.06); }
+body.eye #status-text { background: rgba(0, 0, 0, 0.06); }
+
+/* ===== 模态窗 ===== */
+.modal {
+    display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    align-items: center; justify-content: center; z-index: 1000;
+}
+.modal-card {
+    background: var(--surface); width: 90%; max-width: 500px;
+    border-radius: var(--radius-modal); padding: 28px 24px;
+}
+.modal-card h3 { font-size: 1.6rem; margin-bottom: 20px; font-family: var(--font); }
+.modal-card input {
+    width: 100%; padding: 14px 16px; margin-bottom: 16px;
+    border: 1px solid #e2e8f0; border-radius: var(--radius-input);
+    font-size: 0.95rem; background: #f9fafb; font-family: var(--font);
+    transition: border-color 0.15s; color: var(--text);
+}
+.modal-card input:focus { outline: none; border-color: var(--accent); }
+.modal-buttons { display: flex; gap: 12px; justify-content: flex-end; }
+.modal-buttons button {
+    padding: 10px 20px; border-radius: var(--radius-btn); border: none;
+    font-weight: 500; cursor: pointer; font-family: var(--font); transition: background 0.15s;
+}
+.modal-buttons .btn-cancel { background: #f1f5f9; color: var(--text); }
+.modal-buttons .btn-cancel:hover { background: #e2e8f0; }
+.modal-buttons .btn-confirm { background: var(--text); color: #fff; }
+.modal-buttons .btn-confirm:hover { background: #0f172a; }
+body.dark .modal-card { background: var(--surface-dark); color: var(--text-dark); }
+body.dark .modal-card input { background: #0f172a; border-color: var(--border-dark); }
+body.dark .modal-buttons .btn-cancel { background: #334155; color: var(--text-dark); }
+body.eye .modal-card input { background: #fff; }
+
+/* ===== 书架卡片 ===== */
+.book-card {
+    background: var(--surface); border-radius: var(--radius-card); padding: 16px 20px;
+    box-shadow: var(--shadow-card); transition: all 0.25s ease;
+    border: 1px solid rgba(0, 0, 0, 0.03); display: flex; align-items: center; gap: 20px;
+}
+.book-card:hover { transform: translateX(4px); box-shadow: var(--shadow-hover); }
+body.dark .book-card { background: var(--surface-dark); border-color: var(--border-dark); }
+.book-info { flex: 1; min-width: 0; }
+.book-cover {
+    width: 46px; height: 62px; flex-shrink: 0; border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    color: #fff; font-size: 1.5rem; font-weight: 700; line-height: 1;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18); user-select: none;
+    letter-spacing: 0;
+}
+.book-title { font-size: 1.15rem; font-weight: 600; margin-bottom: 4px; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.dark .book-title { color: #f1f5f9; }
+.book-author { font-size: 0.85rem; color: var(--text-secondary); }
+.book-status {
+    font-size: 0.75rem; background: var(--accent-light-2); display: inline-block;
+    padding: 3px 10px; border-radius: var(--radius-btn); color: #2c3e66;
+    margin-top: 6px; position: relative; overflow: hidden; white-space: nowrap;
+}
+.status-text { position: relative; z-index: 1; }
+.status-fill {
+    position: absolute; top: 0; left: 0; height: 100%;
+    background: linear-gradient(90deg, rgba(59, 130, 246, 0.3), rgba(59, 130, 246, 0.5));
+    border-radius: var(--radius-btn); transition: width 0.3s ease;
+}
+.book-status.done { background: #dcfce7; color: #166534; }
+.book-status.done .status-fill { background: linear-gradient(90deg, rgba(22, 101, 52, 0.25), rgba(22, 101, 52, 0.45)); }
+.card-actions { display: flex; flex-direction: column; gap: 4px; flex-shrink: 0; }
+.action-top { display: flex; gap: 8px; align-items: center; }
+.btn-open, .btn-open-md {
+    flex: 1; background: var(--text); border: none; padding: 10px 20px;
+    border-radius: var(--radius-btn); color: #fff; font-weight: 500; cursor: pointer;
+    font-size: 0.85rem; min-width: 100px; text-align: center; font-family: var(--font); transition: background 0.15s;
+}
+.btn-open:hover { background: #0f172a; }
+.btn-open-md { background: #6b7280; }
+.btn-open-md:hover { background: #4b5563; }
+body.dark .btn-open, body.dark .btn-open-md { background: var(--surface-dark); }
+.btn-edit, .btn-delete {
+    background: transparent; border: 1px solid #cbd5e1; padding: 8px 14px;
+    border-radius: var(--radius-btn); cursor: pointer; font-size: 0.75rem; font-family: var(--font); transition: all 0.15s;
+}
+.btn-delete { color: var(--danger); border-color: var(--danger-border); }
+.btn-delete:hover { background: var(--danger-bg); }
+
+.empty-state { text-align: center; padding: 60px 20px; color: var(--text-muted); }
+
+footer {
+    text-align: center; padding: 20px; font-size: 0.75rem; color: #8a99b0;
+    border-top: 1px solid rgba(0, 0, 0, 0.03);
+}
+
+/* ===== 滚动条 ===== */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
+body.dark ::-webkit-scrollbar-thumb { background: #475569; }
+body.eye ::-webkit-scrollbar-thumb { background: #b0a898; }
+
+/* ===== 共享响应式 ===== */
+@media (max-width: 480px) {
+    .card-actions { gap: 6px; }
+    .btn-open, .btn-open-md, .btn-edit, .btn-delete { font-size: 0.7rem; padding: 6px 8px; }
+}
+
+/* ===== 页面专属布局 ===== */
+
+    /* 页面专属布局 */
+    .app-header {
+        background: var(--header-bg);
+        backdrop-filter: blur(var(--blur));
+        -webkit-backdrop-filter: blur(var(--blur));
+        border-bottom: 1px solid var(--border);
+        padding: 16px 24px;
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 12px;
+        position: sticky;
+        top: 0;
+        z-index: 20;
+    }
+    .logo {
+        font-size: 1.65rem;
+        font-weight: 600;
+        background: var(--accent-grad);
+        background-clip: text;
+        -webkit-background-clip: text;
+        color: transparent;
+    }
+    .header-actions { display: flex; gap: 10px; }
+    .library-grid {
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        padding: 24px;
+        max-width: 900px;
+        margin: 0 auto;
+    }
+    .modal-label { display: block; font-size: 0.8rem; color: var(--text-secondary); margin-bottom: 6px; font-family: var(--font); }
+    .file-select-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+    .file-select-head .modal-label { margin-bottom: 0; }
+    .file-select-btns { display: flex; gap: 8px; flex-shrink: 0; }
+    #bookFileSelect {
+        width: 100%; box-sizing: border-box; padding: 12px 14px; margin-bottom: 12px;
+        border: 1px solid #e2e8f0; border-radius: var(--radius-input);
+        font-size: 0.9rem; background: #f9fafb; font-family: var(--font);
+        color: var(--text); cursor: pointer;
+    }
+    .btn-icon-sm {
+        width: 38px; height: 38px; box-sizing: border-box;
+        border: 1px solid #e2e8f0; border-radius: var(--radius-input); background: #f9fafb;
+        cursor: pointer; font-size: 1rem; line-height: 1;
+        display: flex; align-items: center; justify-content: center; transition: all 0.15s;
+    }
+    .btn-icon-sm:hover { background: #eef2ff; border-color: var(--accent); }
+    body.dark .btn-icon-sm { background: #0f172a; border-color: var(--border-dark); }
+    body.eye .btn-icon-sm { background: #fff; }
+    #bookFileSelect:focus { outline: none; border-color: var(--accent); }
+    body.dark #bookFileSelect { background: #0f172a; border-color: var(--border-dark); }
+    body.eye #bookFileSelect { background: #fff; }
+    </style>
+</head>
+<body>
+
+<header class="app-header">
+    <span class="logo">📖 Epub+MD 阅读器</span>
+    <div class="header-actions">
+        <button class="manage-btn" id="downloadBtn">⬇️ 下载书库</button>
+        <button class="manage-btn" id="openManageBtn">+ 添加书籍</button>
+    </div>
+</header>
+
+<div id="libraryContainer" class="library-grid">
+    <div class="empty-state">✨ 正在加载藏书阁...</div>
+</div>
+<footer>轻点书籍 · 续读时光</footer>
+
+<!-- 管理弹窗 -->
+<div id="bookModal" class="modal">
+    <div class="modal-card">
+        <h3 id="modalTitle">📚 添加书籍</h3>
+        <input type="text" id="bookTitle" placeholder="书名（选择文件后自动填充，可修改）*" autocomplete="off">
+        <input type="text" id="bookAuthor" placeholder="作者">
+        <div class="file-select-head">
+            <label class="modal-label" for="bookFileSelect">📂 从 ./books/ 选择文件</label>
+            <div class="file-select-btns">
+                <button type="button" class="btn-icon-sm" id="pickDirBtn" title="选择本地书籍目录（适配不同客户端）">📁</button>
+                <button type="button" class="btn-icon-sm" id="refreshBooksBtn" title="刷新书籍列表">🔄</button>
+            </div>
+        </div>
+        <select id="bookFileSelect">
+            <option value="">— 手动输入路径，或从下方选择 —</option>
+        </select>
+        <input type="file" id="dirPicker" webkitdirectory multiple hidden>
+        <input type="text" id="bookFile" placeholder="文件路径 (books/xxx.epub 或 books/xxx.md) *">
+        <div class="modal-buttons">
+            <button class="btn-cancel" id="modalCancelBtn">取消</button>
+            <button class="btn-confirm" id="modalConfirmBtn">保存</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ---------- 书库管理 ----------
+    let currentLibrary = [];
+    let editIndex = null;
+
+    // 阅读进度存储的 key 前缀（与 reader.html 中的 STORAGE_INDEX 保持一致）
+    const PROGRESS_KEY_PREFIX = 'epub_lastIndex_v10_';
+
+    async function loadInitialBooks() {
+        const stored = localStorage.getItem("flow_library");
+        if (stored) {
+            currentLibrary = JSON.parse(stored);
+        } else {
+            try {
+                const res = await fetch("books.json");
+                const defaultBooks = await res.json();
+                currentLibrary = defaultBooks.map(b => ({
+                    title: b.title,
+                    author: b.author || "佚名",
+                    file: b.file
+                }));
+                localStorage.setItem("flow_library", JSON.stringify(currentLibrary));
+            } catch(e) {
+                // 示例书籍（包含 .md 文件）
+                currentLibrary = [
+                    { title: "三体", author: "刘慈欣", file: "books/santi.epub" },
+                    { title: "Foundation", author: "Isaac Asimov", file: "books/Foundation.epub" },
+                    { title: "示例文档", author: "佚名", file: "books/example.md" }
+                ];
+                localStorage.setItem("flow_library", JSON.stringify(currentLibrary));
+            }
+        }
+    }
+
+    function persistLibrary() {
+        localStorage.setItem("flow_library", JSON.stringify(currentLibrary));
+    }
+
+    // 获取阅读进度（返回百分比，0-100，无进度返回 null）
+    function getReadingProgress(filePath) {
+        if (filePath.endsWith('.md')) {
+            const baseName = filePath.split('/').pop().replace(/\.[^.]+$/, '') || 'default';
+            // 优先使用精确进度（由 markdown-reader 实时写入）
+            const savedProg = localStorage.getItem('md_reader_progress_' + baseName);
+            if (savedProg !== null) {
+                const p = parseInt(savedProg, 10);
+                if (!isNaN(p)) return Math.min(100, Math.max(0, p));
+            }
+            // 回退：基于旧滚动位置估算
+            const scrollKey = 'md_reader_scroll_' + baseName;
+            const saved = localStorage.getItem(scrollKey);
+            if (saved !== null) {
+                const scrollY = parseInt(saved, 10);
+                if (!isNaN(scrollY) && scrollY > 0) {
+                    return Math.min(100, Math.floor((scrollY / 5000) * 100));
+                }
+            }
+            return null;
+        } else {
+            // 优先使用精确进度（由 reader 按真实章节数归一化写入）
+            const savedProg = localStorage.getItem('epub_progress_v10_' + filePath);
+            if (savedProg !== null) {
+                const p = parseInt(savedProg, 10);
+                if (!isNaN(p)) return Math.min(100, Math.max(0, p));
+            }
+            // 回退：基于章节序号估算（旧逻辑）
+            const key = PROGRESS_KEY_PREFIX + filePath;
+            const saved = localStorage.getItem(key);
+            if (saved !== null) {
+                const index = parseInt(saved, 10);
+                return Math.floor((index / 20) * 100);
+            }
+            return null;
+        }
+    }
+
+    function escapeHtml(str) {
+        const escapeMap = { '&': '&' + 'amp;', '<': '&' + 'lt;', '>': '&' + 'gt;' };
+        return (str || '').replace(/[&<>]/g, function(m) { return escapeMap[m]; });
+    }
+
+    // 依据书名生成稳定的彩色封面（HSL 哈希，保证同一本书颜色不变）
+    function bookCoverColor(title) {
+        const s = (title || '') + '';
+        let h = 0;
+        for (let i = 0; i < s.length; i++) {
+            h = (h * 31 + s.charCodeAt(i)) % 360;
+        }
+        return 'hsl(' + h + ', 58%, 52%)';
+    }
+
+    function renderLibrary() {
+        const container = document.getElementById("libraryContainer");
+        if (!currentLibrary.length) {
+            container.innerHTML = `<div class="empty-state">📭 书架空空，点击"管理书库"添加书籍～</div>`;
+            return;
+        }
+        let html = "";
+        currentLibrary.forEach((book, idx) => {
+            const progress = getReadingProgress(book.file);
+            const hasProgress = progress !== null;
+            const percent = hasProgress ? Math.min(100, Math.max(0, progress)) : 0;
+            const isDone = hasProgress && percent >= 95;
+            const statusText = isDone ? `✅ 已读完` : (hasProgress ? `📖 在读 ${percent}%` : "🆕 未读");
+            const isMd = book.file.toLowerCase().endsWith('.md');
+            const titleStr = book.title || '';
+            const coverChar = titleStr.trim().charAt(0) || '?';
+            const coverColor = bookCoverColor(titleStr);
+            const encTitle = encodeURIComponent(book.title);
+            const openBtn = isMd
+                ? `<button class="btn-open-md" data-file="${encodeURIComponent(book.file)}" data-title="${encTitle}"> MD-阅读 </button>`
+                : `<button class="btn-open" data-file="${encodeURIComponent(book.file)}" data-title="${encTitle}"> Epub-阅读 </button>`;
+            html += `
+                <div class="book-card" data-index="${idx}">
+                    <div class="book-cover" style="background:${coverColor}">${escapeHtml(coverChar)}</div>
+                    <div class="book-info">
+                        <div class="book-title">${escapeHtml(book.title)}</div>
+                        <div class="book-author">${escapeHtml(book.author)}</div>
+                    </div>
+                    <div class="card-actions">
+                        <div class="action-top">
+                            ${openBtn}
+                            <button class="btn-edit" data-index="${idx}">编辑</button>
+                            <button class="btn-delete" data-index="${idx}">删除</button>
+                        </div>
+                        <div class="book-status${isDone ? ' done' : ''}">
+                            <span class="status-text">${statusText}</span>
+                            <span class="status-fill" style="width: ${percent}%"></span>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        container.innerHTML = html;
+
+        // 绑定事件：EPUB 打开
+        document.querySelectorAll('.btn-open').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const file = decodeURIComponent(btn.getAttribute('data-file'));
+                const title = decodeURIComponent(btn.getAttribute('data-title') || '');
+                if (file) location.href = `reader.html?book=${encodeURIComponent(file)}` + (title ? `&title=${encodeURIComponent(title)}` : '');
+            });
+        });
+
+        // 绑定事件：Markdown 查看
+        document.querySelectorAll('.btn-open-md').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const file = decodeURIComponent(btn.getAttribute('data-file'));
+                const title = decodeURIComponent(btn.getAttribute('data-title') || '');
+                if (file) location.href = `markdown-reader.html?file=${encodeURIComponent(file)}` + (title ? `&title=${encodeURIComponent(title)}` : '');
+            });
+        });
+
+        // 编辑 / 删除
+        document.querySelectorAll('.btn-edit').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const idx = parseInt(btn.getAttribute('data-index'));
+                openEditModal(idx);
+            });
+        });
+        document.querySelectorAll('.btn-delete').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const idx = parseInt(btn.getAttribute('data-index'));
+                if (confirm(`确定删除《${currentLibrary[idx].title}》吗？`)) {
+                    currentLibrary.splice(idx, 1);
+                    persistLibrary();
+                    renderLibrary();
+                }
+            });
+        });
+    }
+
+    const modal = document.getElementById("bookModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const titleInput = document.getElementById("bookTitle");
+    const authorInput = document.getElementById("bookAuthor");
+    const fileInput = document.getElementById("bookFile");
+    const fileSelect = document.getElementById("bookFileSelect");
+    let titleEdited = false;
+
+    // 下拉选择文件 → 自动填充路径与书名
+    fileSelect.addEventListener('change', () => {
+        if (fileSelect.value) {
+            fileInput.value = fileSelect.value;
+            titleEdited = false;
+            autoFillTitle();
+        }
+    });
+    // 手动输入路径 → 自动填充书名（未手动改过书名时）
+    fileInput.addEventListener('input', autoFillTitle);
+    // 用户手动编辑书名后，不再自动覆盖
+    titleInput.addEventListener('input', () => { titleEdited = true; });
+
+    // 仅保留 epub / md（剔除 html 等），保证下拉只列书籍文档
+    function onlyBooks(files) {
+        return (files || []).filter(f => {
+            const n = String(f).toLowerCase();
+            return n.endsWith('.epub') || n.endsWith('.md');
+        });
+    }
+
+    // 已选目录的持久化（跨刷新/重开保持；换到新 PC 只需重新选一次）
+    const PICKED_KEY = 'books_picked_dir_v1';
+    function persistPicked(paths) {
+        try { localStorage.setItem(PICKED_KEY, JSON.stringify(paths)); } catch (e) {}
+    }
+    function loadPicked() {
+        try {
+            const raw = localStorage.getItem(PICKED_KEY);
+            if (!raw) return null;
+            const arr = JSON.parse(raw);
+            return Array.isArray(arr) ? arr : null;
+        } catch (e) { return null; }
+    }
+
+    function renderFileOptions(files) {
+        // 合并「可选文件源」与「书库已收录」的路径，确保新保存的书也出现在下拉中
+        const libFiles = (currentLibrary || []).map(b => b.file).filter(Boolean);
+        const merged = [...onlyBooks(files), ...onlyBooks(libFiles)];
+        const seen = new Set();
+        const opts = [];
+        if (!merged.length) {
+            // 无任何书籍源（未选目录且书库为空）：给出明确引导，避免显示旧项目的书单
+            opts.push('<option value="" disabled>— 点 📁 选择目录载入本地书籍 —</option>');
+        } else {
+            opts.push('<option value="">— 手动输入路径，或从下方选择 —</option>');
+        }
+        [...new Set(merged)].sort().forEach(f => {
+            if (seen.has(f)) return; seen.add(f);
+            const v = f.replace(/"/g, '&quot;');
+            const label = f.split('/').pop().split('\\').pop();  // 仅显示文件名，缩短下拉宽度
+            opts.push(`<option value="${v}" title="${v}">${label}</option>`);
+        });
+        fileSelect.innerHTML = opts.join('');
+    }
+
+    // 会话内已选目录的文件列表（「刷新」可重新枚举，无需再次选择）
+    let lastPickedFiles = null;
+
+    async function populateFileSelect() {
+        // 1) 本会话已选目录（最高优先）
+        if (lastPickedFiles && lastPickedFiles.length) {
+            renderFileOptions(pathsFromPicked(lastPickedFiles));
+            return;
+        }
+        // 2) 上次持久化的目录（localStorage，单 PC 跨刷新/重开保持）
+        const picked = loadPicked();
+        if (picked && picked.length) {
+            renderFileOptions(picked);
+            return;
+        }
+        // 3) 无目录快照：以当前书库（books.json，随项目可移植）填充；
+        //    轻量设计无需 index.json，点 📁 选择目录即可载入本地书籍
+        const libFiles = (currentLibrary || []).map(b => b.file).filter(Boolean);
+        renderFileOptions([]);
+        if (!libFiles.length) {
+            showToast('点 📁 选择目录即可载入本地书籍（无需 index.json）');
+        }
+    }
+
+    // ===== 选择本地书籍目录（webkitdirectory）：适配不同客户端的 books =====
+    const refreshBooksBtn = document.getElementById("refreshBooksBtn");
+    const pickDirBtn = document.getElementById("pickDirBtn");
+    const dirPicker = document.getElementById("dirPicker");
+
+    function pathsFromPicked(fileList) {
+        // webkitdirectory 时 webkitRelativePath = "books/xxx.epub"
+        return Array.from(fileList).map(f => f.webkitRelativePath || ('books/' + f.name));
+    }
+    function isBookFile(f) {
+        const n = (f.name || f).toLowerCase();
+        return n.endsWith('.epub') || n.endsWith('.md');
+    }
+
+    pickDirBtn.addEventListener('click', () => dirPicker.click());
+    dirPicker.addEventListener('change', () => {
+        if (!dirPicker.files || !dirPicker.files.length) return;
+        const picked = Array.from(dirPicker.files).filter(isBookFile);
+        lastPickedFiles = picked;
+        const paths = pathsFromPicked(picked);
+        renderFileOptions(paths);
+        persistPicked(paths);   // 持久化，重开/刷新/重载后仍在
+        showToast('已载入 ' + paths.length + ' 本 epub/md');
+    });
+    refreshBooksBtn.addEventListener('click', async () => {
+        await populateFileSelect();
+        showToast('已刷新书籍列表');
+    });
+
+    function deriveName(path) {
+        let name = (path || '').split('/').pop().split('\\').pop();
+        name = name.replace(/\.[^.]+$/, '');                // 去扩展名
+        name = name.replace(/_by_PaddleOCR-VL-1\.6$/, '');  // 去 OCR 后缀
+        name = name.replace(/\.(pdf|html)$/i, '');          // 去残留来源扩展名
+        return name.replace(/\s+/g, ' ').trim();
+    }
+
+    function autoFillTitle() {
+        if (titleEdited) return;
+        const name = deriveName(fileInput.value);
+        if (name) titleInput.value = name;
+    }
+
+    async function openEditModal(index = null) {
+        editIndex = index;
+        await populateFileSelect();
+        if (index !== null && currentLibrary[index]) {
+            modalTitle.innerText = "✏️ 编辑书籍";
+            titleInput.value = currentLibrary[index].title;
+            authorInput.value = currentLibrary[index].author;
+            fileInput.value = currentLibrary[index].file;
+            fileSelect.value = currentLibrary[index].file;
+            titleEdited = true;   // 已有书名，不自动覆盖
+        } else {
+            modalTitle.innerText = "📘 添加新书";
+            titleInput.value = "";
+            authorInput.value = "";
+            fileInput.value = "";
+            fileSelect.value = "";
+            titleEdited = false;
+        }
+        modal.style.display = "flex";
+    }
+
+    function closeModal() { modal.style.display = "none"; }
+
+    function saveBook() {
+        let title = titleInput.value.trim();
+        let author = authorInput.value.trim() || "未知作者";
+        let file = fileInput.value.trim();
+        if (!title) { alert("请填写书名"); return; }
+        if (!file) { alert("请填写文件路径 (如 books/xxx.epub 或 books/xxx.md)"); return; }
+        const newBook = { title, author, file };
+        if (editIndex !== null) {
+            currentLibrary[editIndex] = newBook;
+        } else {
+            currentLibrary.push(newBook);
+        }
+        persistLibrary();
+        renderLibrary();
+        closeModal();
+    }
+
+    // 轻量 Toast 提示
+    function showToast(msg, duration = 2500) {
+        let el = document.getElementById('toast');
+        if (!el) {
+            el = document.createElement('div');
+            el.id = 'toast';
+            el.className = 'toast';
+            document.body.appendChild(el);
+        }
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(el._timer);
+        el._timer = setTimeout(() => el.classList.remove('show'), duration);
+    }
+
+    // 下载书库为 JSON 文件（弹窗选择保存路径）
+    async function downloadLibrary() {
+        if (!currentLibrary.length) {
+            alert("书库为空，无法下载");
+            return;
+        }
+        const data = JSON.stringify(currentLibrary, null, 2);
+        const now = new Date();
+        const filename = `books-${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}.json`;
+        const blob = new Blob([data], { type: 'application/json' });
+
+        // 优先使用系统"保存"对话框，可自选保存路径与文件名
+        if (window.showSaveFilePicker) {
+            try {
+                const handle = await window.showSaveFilePicker({
+                    suggestedName: filename,
+                    types: [{ description: 'JSON 文件', accept: { 'application/json': ['.json'] } }]
+                });
+                const writable = await handle.createWritable();
+                await writable.write(blob);
+                await writable.close();
+                showToast('已保存：' + handle.name);
+                return;
+            } catch (e) {
+                if (e && e.name === 'AbortError') return; // 用户取消，静默退出
+                // 其他异常时回退到普通下载
+            }
+        }
+
+        // 回退：浏览器默认下载（文件名固定，路径由浏览器决定）
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('已下载到默认路径：' + filename);
+    }
+
+    document.getElementById("openManageBtn").addEventListener("click", () => openEditModal(null));
+    document.getElementById("modalConfirmBtn").addEventListener("click", saveBook);
+    document.getElementById("modalCancelBtn").addEventListener("click", closeModal);
+    document.getElementById("downloadBtn").addEventListener("click", downloadLibrary);
+    modal.addEventListener("click", (e) => { if(e.target === modal) closeModal(); });
+
+    (async () => {
+        await loadInitialBooks();
+        renderLibrary();
+    })();
+</script>
+<div class="toast" id="toast"></div>
+</body>
+</html>
